@@ -1,0 +1,31 @@
+@import 'tailwindcss';
+
+/*
+ * RTL rule for this codebase: only logical utilities (ms-/me-/ps-/pe-/start-/end-/text-start).
+ * `pnpm lint:rtl` fails the build on physical ones (ml-/pl-/left-/text-left…).
+ */
+
+@theme {
+  --font-sans: var(--font-primary), var(--font-secondary), ui-sans-serif, system-ui, sans-serif;
+
+  --color-ink: oklch(0.22 0.02 250);
+  --color-muted: oklch(0.52 0.02 250);
+  --color-line: oklch(0.91 0.01 250);
+  --color-surface: oklch(0.985 0.004 85);
+  --color-card: oklch(1 0 0);
+  --color-brand: oklch(0.47 0.09 175);
+  --color-brand-ink: oklch(0.32 0.07 175);
+  --color-accent: oklch(0.75 0.13 75);
+}
+
+@layer base {
+  html {
+    background: var(--color-surface);
+    color: var(--color-ink);
+    -webkit-font-smoothing: antialiased;
+  }
+  /* Arabic script needs more vertical room than Latin. */
+  html[lang='ar'] body {
+    line-height: 1.75;
+  }
+}

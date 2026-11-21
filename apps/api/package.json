@@ -1,0 +1,33 @@
+{
+  "name": "@realestate/api",
+  "version": "0.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "node --env-file-if-exists=../../.env --watch -r @swc-node/register src/main.ts",
+    "start": "node --env-file-if-exists=../../.env -r @swc-node/register src/main.ts",
+    "typecheck": "tsc --noEmit",
+    "test:e2e": "node --env-file-if-exists=../../.env --test \"test/*.test.mjs\""
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.11.0",
+    "@nestjs/common": "^11.1.0",
+    "@nestjs/core": "^11.1.0",
+    "@nestjs/platform-express": "^11.1.0",
+    "@node-rs/argon2": "^2.0.2",
+    "@realestate/db": "workspace:*",
+    "@realestate/i18n": "workspace:*",
+    "aws4fetch": "^1.0.20",
+    "drizzle-orm": "^0.44.0",
+    "jose": "^5.10.0",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.1",
+    "zod": "^3.25.0"
+  },
+  "devDependencies": {
+    "@swc-node/register": "^1.10.9",
+    "@swc/core": "^1.11.0",
+    "@types/express": "^5.0.0",
+    "@types/node": "^22.10.0",
+    "typescript": "^5.8.0"
+  }
+}

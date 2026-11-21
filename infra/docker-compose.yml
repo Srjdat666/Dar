@@ -1,0 +1,101 @@
+name: realestate
+
+services:
+  postgres:
+    image: postgis/postgis:16-3.4
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-app}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-app_dev_pw}
+      POSTGRES_DB: ${POSTGRES_DB:-realestate}
+      POSTGRES_INITDB_ARGS: "--encoding=UTF8 --locale=C.UTF-8"
+    # host 5433 → container 5432 (a local PostgreSQL already owns 5432 on this machine)
+    ports: ["5433:5432"]
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+      - ./postgres/init:/docker-entrypoint-initdb.d/zz-app:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-app} -d ${POSTGRES_DB:-realestate}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  redis:
+    image: redis:7.4-alpine
+    # volatile-lru: only keys WITH a TTL (cache) are evicted; sessions / rate-limit keys without TTL stay safe
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory", "512mb", "--maxmemory-policy", "volatile-lru"]
+    ports: ["6379:6379"]
+    volumes: [redis_data:/data]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      retries: 20
+
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.15.3
+    environment:
+      discovery.type: single-node
+      xpack.security.enabled: "false" # local dev only
+      ES_JAVA_OPTS: "-Xms1g -Xmx1g"
+    ulimits:
+      memlock: { soft: -1, hard: -1 }
+    ports: ["9200:9200"]
+    volumes: [es_data:/usr/share/elasticsearch/data]
+    healthcheck:
+      test: ["CMD-SHELL", "curl -s http://localhost:9200/_cluster/health | grep -qE '\"status\":\"(green|yellow)\"'"]
+      interval: 10s
+      retries: 30
+
+  # One-shot: applies the bilingual index template, then creates properties-v1 behind the `properties` alias.
+  es-init:
+    image: curlimages/curl:8.10.1
+    depends_on:
+      elasticsearch: { condition: service_healthy }
+    volumes: [./elasticsearch:/init:ro]
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        curl -sf -X PUT http://elasticsearch:9200/_index_template/properties -H 'Content-Type: application/json' --data-binary @/init/properties-template.json && echo ' template ok'
+        curl -s  -X PUT http://elasticsearch:9200/properties-v1 -H 'Content-Type: application/json' -d '{"aliases":{"properties":{}}}'; echo ' index ok'
+    restart: "no"
+
+  # S3-compatible media storage (SeaweedFS — MinIO's community images were removed from Docker Hub).
+  # Any S3 SDK works against http://localhost:9000 with the keys in infra/seaweedfs/s3.json.
+  s3:
+    image: chrislusf/seaweedfs:3.80
+    command: server -dir=/data -s3 -s3.port=8333 -s3.config=/etc/seaweedfs/s3.json
+    ports: ["9000:8333"]
+    volumes:
+      - s3_data:/data
+      - ./seaweedfs/s3.json:/etc/seaweedfs/s3.json:ro
+
+  kibana:
+    image: docker.elastic.co/kibana/kibana:8.15.3
+    profiles: ["tools"]
+    environment: { ELASTICSEARCH_HOSTS: http://elasticsearch:9200 }
+    ports: ["5601:5601"]
+    depends_on: [elasticsearch]
+
+  # ── Optional (outside the MVP core): `docker compose --profile full up -d` ──
+  mongo:
+    image: mongo:7.0
+    profiles: ["full"]
+    ports: ["27017:27017"]
+    volumes: [mongo_data:/data/db]
+
+  mysql:
+    image: mysql:8.4
+    profiles: ["full"]
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-mysql_dev_pw}
+      MYSQL_DATABASE: payments
+    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_0900_ai_ci"]
+    ports: ["3306:3306"]
+    volumes: [mysql_data:/var/lib/mysql]
+
+volumes:
+  pg_data: {}
+  redis_data: {}
+  es_data: {}
+  s3_data: {}
+  mongo_data: {}
+  mysql_data: {}

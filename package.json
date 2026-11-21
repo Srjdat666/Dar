@@ -1,0 +1,25 @@
+{
+  "name": "realestate",
+  "private": true,
+  "packageManager": "pnpm@9.15.0",
+  "engines": {
+    "node": ">=22.9"
+  },
+  "scripts": {
+    "dev": "turbo run dev",
+    "build": "turbo run build",
+    "typecheck": "turbo run typecheck",
+    "lint:rtl": "node scripts/check-logical-css.mjs",
+    "infra:up": "docker compose -f infra/docker-compose.yml up -d",
+    "infra:down": "docker compose -f infra/docker-compose.yml down",
+    "infra:ps": "docker compose -f infra/docker-compose.yml ps",
+    "db:migrate": "pnpm --filter @realestate/db migrate",
+    "db:seed": "pnpm --filter @realestate/db seed",
+    "search:reindex": "pnpm --filter @realestate/search reindex",
+    "search:query": "pnpm --filter @realestate/search query"
+  },
+  "devDependencies": {
+    "turbo": "^2.5.0",
+    "typescript": "^5.8.0"
+  }
+}
