@@ -145,7 +145,7 @@ async function main() {
   await db.insert(amenities).values(AMENITIES).onConflictDoNothing({ target: amenities.code });
 
   const seedUsers = [
-    { email: 'admin@dar.test', fullNameI18n: withText(null, 'Admin'), role: 'admin' as const, preferredLocale: 'en' as const },
+    { email: 'srjawidat@gmail.com', fullNameI18n: withText(null, 'Admin'), role: 'admin' as const, preferredLocale: 'en' as const },
     { email: 'agent@dar.test', fullNameI18n: L('وكيل تجريبي', 'Demo Agent'), role: 'agent' as const, preferredLocale: 'ar' as const },
     { email: 'buyer@dar.test', fullNameI18n: withText(null, 'Test Buyer'), role: 'buyer' as const, preferredLocale: 'ar' as const },
   ];
